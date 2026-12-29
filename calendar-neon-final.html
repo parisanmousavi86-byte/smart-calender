@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقویم هوشمند</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at top right,#124eae,#061632 55%,#020819);color:#e9f6ff;min-height:100vh;line-height:1.9}header{text-align:center;padding:35px 15px;background:linear-gradient(120deg,#03142e,#073e8d,#006bc4);border-bottom:2px solid #28d7ff;box-shadow:0 0 28px #008cff66}h1,h2,p{margin:0}h1{font-size:clamp(26px,5vw,42px);text-shadow:0 0 16px #4edcff}header p{color:#bdeaff}main{max-width:1050px;margin:auto;padding:20px 14px;display:grid;gap:18px}.card{background:linear-gradient(145deg,#102b51,#07162e);border:1px solid #2878b8;border-radius:20px;padding:20px;box-shadow:0 0 18px #008cff25}h2{font-size:21px;color:#6de4ff;margin-bottom:12px}.dates,.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{background:#071a35;border:1px solid #2569a4;border-radius:12px;padding:12px;text-align:center}.tile strong{display:block;color:#69e1ff}.tile span{display:block;font-size:14px;overflow-wrap:anywhere}label{display:block;color:#b9dfff;font-size:14px}select,button,input{font:inherit;border-radius:10px;padding:10px;width:100%;border:1px solid #3189d0;background:#06162d;color:white}select,input{margin-top:5px}button{cursor:pointer;background:linear-gradient(110deg,#0068e8,#00a8dd);font-weight:bold;margin-top:14px;border:0;box-shadow:0 0 12px #009fff55}.result{margin-top:14px;color:#9eeeff;white-space:pre-line}.hint{font-size:13px;color:#a8c5df;margin-top:8px}.fields{margin-top:12px} @media(max-width:560px){.dates{grid-template-columns:1fr}.fields{gap:6px}main{padding:12px 8px}.card{padding:13px}select{padding:7px 3px;font-size:14px}}
+</style></head><body><header><h1>تقویم هوشمند</h1><p>آبی‌تقویم | تبدیل تاریخ و محاسبات</p></header><main>
+<section class="card"><h2>تاریخ امروز</h2><div class="dates" id="today"></div></section>
+<section class="card"><h2>تبدیل تاریخ</h2><label>نوع تاریخ ورودی<select id="cal"><option value="persian">شمسی</option><option value="gregory">میلادی</option><option value="islamic-civil">قمری</option></select></label>
+<div class="fields" id="fields"></div><button id="convert">تبدیل به هر سه تقویم</button><div class="result" id="out"></div><button id="clear">پاک کردن نتیجه</button></section>
+<section class="card"><h2>محاسبه سن</h2><label>نوع تقویم تولد<select id="birthcal"><option value="persian">شمسی</option><option value="gregory">میلادی</option><option value="islamic-civil">قمری</option></select></label><div class="fields" id="birthfields"></div><button id="age">محاسبه سن</button><div class="result" id="ageout"></div></section>
+<section class="card"><h2>فاصله دو تاریخ</h2><label>نوع تقویم تاریخ اول<select id="startcal"><option value="persian">شمسی</option><option value="gregory">میلادی</option><option value="islamic-civil">قمری</option></select></label><div class="fields" id="startfields"></div><label>نوع تقویم تاریخ دوم<select id="endcal"><option value="persian">شمسی</option><option value="gregory">میلادی</option><option value="islamic-civil">قمری</option></select></label><div class="fields" id="endfields"></div><button id="diff">محاسبه فاصله</button><div class="result" id="diffout"></div></section>
+<p class="hint">تقویم قمری بر اساس محاسبه تقویمی است و ممکن است با رؤیت هلال یک روز تفاوت داشته باشد.</p>
+</main><script>
+const $=id=>document.getElementById(id);
+const names={persian:['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],gregory:['ژانویه','فوریه','مارس','آوریل','مه','ژوئن','ژوئیه','اوت','سپتامبر','اکتبر','نوامبر','دسامبر'],'islamic-civil':['محرم','صفر','ربیع‌الاول','ربیع‌الثانی','جمادی‌الاول','جمادی‌الثانی','رجب','شعبان','رمضان','شوال','ذی‌القعده','ذی‌الحجه']};
+const labels={persian:'شمسی',gregory:'میلادی','islamic-civil':'قمری'};
+const day=86400000;
+const utc=(y,m,d)=>Date.UTC(y,m-1,d);
+const fmt={};for(const c in names)fmt[c]=new Intl.DateTimeFormat('en-US-u-ca-'+c+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+function parts(t,c){let p={};for(const v of fmt[c].formatToParts(new Date(t)))if(['year','month','day'].includes(v.type))p[v.type]=Number(v.value);return [p.year,p.month,p.day]}
+function show(t,c){let [y,m,d]=parts(t,c);return d+' '+names[c][m-1]+' '+y}
+function today(){let n=new Date();return utc(n.getFullYear(),n.getMonth()+1,n.getDate())}
+function renderToday(){ $('today').innerHTML=Object.keys(names).map(c=>'<div class="tile"><strong>'+labels[c]+'</strong><span>'+show(today(),c)+'</span></div>').join('')}
+function findDate(y,m,d,c){let lo=utc(1700,1,1)/day,hi=utc(2300,1,1)/day;while(lo<=hi){let mid=Math.floor((lo+hi)/2),p=parts(mid*day,c),a=p[0]*372+p[1]*31+p[2],b=y*372+m*31+d;if(a===b)return mid*day;if(a<b)lo=mid+1;else hi=mid-1}return null}
+function opts(arr){return arr.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')}
+function fields(){let c=$('cal').value,[y,m,d]=parts(today(),c),min=c==='persian'?1079:c==='gregory'?1700:1112,max=c==='persian'?1678:c==='gregory'?2299:1720;let years=[];for(let i=max;i>=min;i--)years.push([i,i]);$('fields').innerHTML='<label>سال<select id="yr">'+opts(years)+'</select></label><label>ماه<select id="mo">'+opts(names[c].map((v,i)=>[i+1,v]))+'</select></label><label>روز<select id="dy">'+opts(Array.from({length:31},(_,i)=>[i+1,i+1]))+'</select></label>';$('yr').value=y;$('mo').value=m;$('dy').value=d;$('out').textContent=''}
+$('cal').onchange=fields;
+$('convert').onclick=()=>{let c=$('cal').value,t=findDate(+$('yr').value,+$('mo').value,+$('dy').value,c);$('out').textContent=t===null?'این تاریخ معتبر نیست. روز و ماه را بررسی کنید.':Object.keys(names).map(k=>labels[k]+': '+show(t,k)).join('\n')};
+$('clear').onclick=()=>$('out').textContent='';
+
+function extraFields(id){
+ let c=$(id+'cal').value,[y,m,d]=parts(today(),c),min=c==='persian'?1079:c==='gregory'?1700:1112,max=c==='persian'?1678:c==='gregory'?2299:1720;
+ let years=[];for(let i=max;i>=min;i--)years.push([i,i]);
+ $(id+'fields').innerHTML='<label>سال<select id="'+id+'y">'+opts(years)+'</select></label><label>ماه<select id="'+id+'m">'+opts(names[c].map((v,i)=>[i+1,v]))+'</select></label><label>روز<select id="'+id+'d">'+opts(Array.from({length:31},(_,i)=>[i+1,i+1]))+'</select></label>';
+ $(id+'y').value=y;$(id+'m').value=m;$(id+'d').value=d;
+}
+function extraDate(id){return findDate(+$(id+'y').value,+$(id+'m').value,+$(id+'d').value,$(id+'cal').value)}
+for(const id of ['birth','start','end']){$(id+'cal').onchange=()=>extraFields(id);extraFields(id)}
+$('age').onclick=()=>{
+ let t=extraDate('birth'),n=today(),c=$('birthcal').value;
+ if(t===null){$('ageout').textContent='تاریخ معتبر نیست.';return}
+ if(t>n){$('ageout').textContent='تاریخ تولد نمی‌تواند در آینده باشد.';return}
+ let [y,m,d]=parts(t,c),[Y,M,D]=parts(n,c),years=Y-y;
+ if(M<m||(M===m&&D<d))years--;
+ $('ageout').textContent='سن کامل: '+years+' سال\\nتعداد روزهای گذشته: '+Math.round((n-t)/day)+' روز';
+};
+$('diff').onclick=()=>{
+ let a=extraDate('start'),b=extraDate('end');
+ $('diffout').textContent=a===null||b===null?'هر دو تاریخ را درست انتخاب کنید.':'فاصله: '+Math.abs((b-a)/day)+' روز';
+};
+renderToday();fields();
+</script></body></html>
